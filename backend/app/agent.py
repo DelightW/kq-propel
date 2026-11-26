@@ -126,7 +126,11 @@ _SCHEDULE_RE = re.compile(
     r"boarding|arrive|arrives|arriving|arrival|land|lands|landing|fly|flies)\b"
     r"|\b(?:departure|arrival|boarding)\s+time\b"
     r"|\bflight\s+(?:time|times|schedule|timetable)\b"
-    r"|\bis\s+(?:my|the)\s+flight\s+(?:on\s+time|delayed|leaving|departing)\b",
+    r"|\bis\s+(?:my|the)\s+flight\s+(?:on\s+time|delayed|leaving|departing)\b"
+    # "What's the status of this flight?" with no number used to fall through
+    # to the policy search and be declined.
+    r"|\bstatus\s+of\s+(?:this|that|the|my|our|a)\s+flight\b|\bflight\s+status\b"
+    r"|\b(?:check|track)\s+(?:a|my|this|the)\s+flight\b",
     re.IGNORECASE)
 _ROUTE_RE = re.compile(r"\bfrom\s+([A-Za-z][A-Za-z\s]{2,20}?)\s+to\s+([A-Za-z][A-Za-z\s]{2,20}?)"
                         r"(?=[\s,.?!]|$)", re.IGNORECASE)
@@ -215,6 +219,7 @@ _FLIGHT_STATUS_WORDS = frozenset({
     "today", "now", "depart", "departs", "departed", "departure", "departing", "arrive",
     "arrives", "arrived", "arrival", "arriving", "land", "landed", "landing", "gate",
     "schedule", "scheduled", "cancelled", "canceled", "eta", "kq",
+    "s",            # what's -> "what" + "s"
 })
 
 
@@ -770,7 +775,7 @@ def _start_name_request(session_id: str, trace: List[Dict]) -> Optional[str]:
     if not names:
         service_requests.start(session_id, service_requests.AWAITING_BOOKING)
         return ("To correct a name I need to look the booking up again. Please send the booking "
-                "reference and surname, for example \"booking KQDLW1, surname Wangui\".")
+                "reference and surname, for example \"BOOK02 Kanja\".")
     # The policy: name changes apply to Kenya Airways operated flights only.
     if not all(str(s.get("flight_number") or "").startswith("KQ") for s in segments):
         return ("Name changes apply to Kenya Airways operated flights only, and this booking includes "
@@ -818,7 +823,11 @@ def _service_request_turn(session_id: str, message: str, trace: List[Dict],
             service_requests.start(session_id, service_requests.AWAITING_BOOKING)
             question = ("I can help you correct the name on your booking. First, please send your "
                         "booking reference and the surname on the booking, for example "
-                        "\"booking KQDLW1, surname Wangui\".")
+                        "\"BOOK02 Kanja\".")
+            if not config.KQ_BOOKING_API_URL:
+                question += ("\n\nThis prototype uses demonstration bookings (sample data, not real "
+                             "bookings). Booking **BOOK02** with surname **Kanja** has a misspelt "
+                             "first name you can correct.")
         return _finalize_direct(session_id, message, _apply_empathy(question, sentiment_result),
                                 trace, sentiment_result)
 
@@ -931,11 +940,11 @@ def _wants_booking_lookup(message: str) -> bool:
 def _ask_for_booking() -> str:
     text = ("I can look that up. Please send your **booking reference** (the six-character code on your "
             "e-ticket or confirmation email) together with the **surname** on the booking, for example "
-            "\"booking ABC123, surname Kanja\".")
+            "\"BOOK01 Kanja\".")
     if not config.KQ_BOOKING_API_URL:
         text += ("\n\nThis prototype is not connected to Kenya Airways' booking system, so only demonstration "
-                 "bookings can be found. To try one, use booking **KQDEMO** with surname **Wanjiru** "
-                 "(sample data, not a real booking).")
+                 "bookings can be found: **BOOK01** to **BOOK04**, all with surname **Kanja** "
+                 "(sample data, not real bookings).")
     return text
 
 

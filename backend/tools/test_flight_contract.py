@@ -95,14 +95,16 @@ class _FakeResponse:
         return self._body
 
 
-def _with_live_key(fake_get):
-    """Runs the live path against a fake HTTP response, restoring state after."""
+def _with_live_key(fake_get, number="KQ100"):
+    """Runs the live path against a fake HTTP response, restoring state after.
+    The failure tests use KQ999, which is not a demonstration flight, so a
+    failure has nothing to fall back on."""
     from app import config
     saved_key, saved_get = config.AVIATIONSTACK_API_KEY, aviationstack.requests.get
     config.AVIATIONSTACK_API_KEY = "test-key"
     aviationstack.requests.get = fake_get
     try:
-        return aviationstack.get_flight_status("KQ100")
+        return aviationstack.get_flight_status(number)
     finally:
         config.AVIATIONSTACK_API_KEY, aviationstack.requests.get = saved_key, saved_get
 
@@ -110,24 +112,37 @@ def _with_live_key(fake_get):
 def test_live_outage_is_unavailable_never_demo_data():
     def boom(*a, **k):
         raise ConnectionError("network down")
-    result = _with_live_key(boom)
+    result = _with_live_key(boom, "KQ999")
     assert result["available"] is False
     assert result["source"] == aviationstack.SOURCE_LIVE
     assert result["status"] is None and result["delay_minutes"] is None
-    assert "B14" not in aviationstack.describe(result)   # demo gate must not leak
 
 
 def test_live_unknown_flight_is_unavailable():
-    result = _with_live_key(lambda *a, **k: _FakeResponse({"data": []}))
+    result = _with_live_key(lambda *a, **k: _FakeResponse({"data": []}), "KQ999")
     assert result["available"] is False
     assert "No current flight was found" in result["reason"]
 
 
 def test_provider_error_inside_200_is_unavailable():
     body = {"error": {"code": "usage_limit_reached", "info": "quota exhausted"}}
-    result = _with_live_key(lambda *a, **k: _FakeResponse(body))
+    result = _with_live_key(lambda *a, **k: _FakeResponse(body), "KQ999")
     assert result["available"] is False
     assert "quota" in (aviationstack.last_live_error or "")
+
+
+def test_demo_flight_falls_back_to_labelled_demo_data_when_live_fails():
+    # The free AviationStack plan runs out mid-month; in the 26 Nov demonstration
+    # a flight question then got no status at all. A demonstration flight now
+    # shows its demonstration data, labelled, and never as live.
+    body = {"error": {"code": "usage_limit_reached", "info": "quota exhausted"}}
+    for fake in (lambda *a, **k: _FakeResponse(body), lambda *a, **k: _FakeResponse({"data": []})):
+        result = _with_live_key(fake, "KQ100")
+        text = aviationstack.describe(result)
+        assert result["available"] and not result["is_live"], result
+        assert result["source"] == aviationstack.SOURCE_DEMO
+        assert "not live flight information" in text and "did not return" in text, text
+        assert not text.startswith("Live status"), text
 
 
 def test_live_success_is_labelled_live_with_time():

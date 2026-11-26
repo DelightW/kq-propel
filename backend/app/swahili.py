@@ -23,10 +23,42 @@ kwenda kutoka safari mizigo mzigo ndege saa ada tiketi hufungwa nataka nahitaji 
 kubeba kuingia kimataifa ndani imechelewa imepotea kulipa gharama jina kubadilisha
 kughairi uzito kiasi bei pesa marejesho uwanja daraja kiti mtoto
 yako yake leo hali hewa nifanye nini sasa bado ninaweza
+umechelewa umepotea haijafika haujafika halijafika imeghairiwa limechelewa limepotea langu begi
+mkoba sanduku ziada kudai kusahihisha kurekebisha kulipia lipa baiskeli mnyama mbwa paka kilo
+dakika masaa kufika biashara nchi viza kitambulisho
 """.split())
 
 # Longest phrases first, so "saa ngapi" is read before "ngapi".
 _GLOSSARY = [
+    # Whole phrases first: "my bag is delayed" must reach the delayed-baggage
+    # policy, but word by word it became "baggage delayed", which matched the
+    # flight-delay and hand-baggage sections instead.
+    ("mizigo yangu imechelewa", "my baggage is delayed"),
+    ("mzigo wangu umechelewa", "my bag is delayed"),
+    ("begi langu limechelewa", "my bag is delayed"),
+    ("mizigo yangu imepotea", "my baggage is lost"),
+    ("mzigo wangu umepotea", "my bag is lost"),
+    ("begi langu limepotea", "my bag is lost"),
+    ("mizigo yangu haijafika", "my baggage has not arrived"),
+    ("mzigo wangu haujafika", "my bag has not arrived"),
+    ("begi langu halijafika", "my bag has not arrived"),
+    ("ndege yangu imechelewa", "my flight is delayed"),
+    ("ndege imechelewa", "flight is delayed"),
+    ("ndege yangu imeghairiwa", "my flight is cancelled"),
+    ("ndege imeghairiwa", "flight is cancelled"),
+    ("mzigo wa ziada", "extra bag"),
+    ("mizigo ya ziada", "extra baggage"),
+    ("begi la ziada", "extra bag"),
+    ("kusahihisha jina", "correct name"),
+    ("kurekebisha jina", "correct name"),
+    ("kubadilisha jina", "change name"),
+    ("kubadilisha tiketi", "change ticket"),
+    ("kughairi tiketi", "cancel ticket"),
+    ("naweza kudai nini", "what can I claim"),
+    ("ninaweza kudai nini", "what can I claim"),
+    ("nifanye nini", "what should I do"),
+    ("kilo ngapi", "how many kg"),
+    ("ndani ya nchi", "domestic"),
     ("kaunta za kuingia", "check-in counters"),
     ("mizigo ya mkononi", "hand baggage"),
     ("mzigo wa mkononi", "hand baggage"),
@@ -79,6 +111,25 @@ _GLOSSARY = [
     ("pasipoti", "passport"),
     ("mapema", "early"),
     ("mtoto", "child"),
+    ("begi", "bag"),
+    ("mkoba", "bag"),
+    ("sanduku", "suitcase"),
+    ("kilo", "kg"),
+    ("baiskeli", "bicycle"),
+    ("mnyama", "pet"),
+    ("mbwa", "pet"),
+    ("paka", "pet"),
+    ("biashara", "Business"),
+    ("kulipia", "pay"),
+    ("lipa", "pay"),
+    ("kudai", "claim"),
+    ("dakika", "minutes"),
+    ("masaa", "hours"),
+    ("kufika", "arrive"),
+    ("viza", "visa"),
+    ("kitambulisho", "ID"),
+    ("kusahihisha", "correct"),
+    ("kurekebisha", "correct"),
 ]
 
 # Shown above the English answer: "For now I answer in English only. I

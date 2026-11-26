@@ -42,7 +42,13 @@ _DEMO_FLIGHTS = {
     "KQ100": {"route": "Nairobi (NBO) -> London (LHR)", "status": "delayed", "delay_minutes": 185, "gate": "B14"},
     "KQ310": {"route": "Nairobi (NBO) -> Mombasa (MBA)", "status": "scheduled", "delay_minutes": 0, "gate": "A3"},
     "KQ203": {"route": "Nairobi (NBO) -> Amsterdam (AMS)", "status": "boarding", "delay_minutes": 15, "gate": "C7"},
+    "KQ612": {"route": "Nairobi (NBO) -> Mombasa (MBA)", "status": "scheduled", "delay_minutes": 0, "gate": "A5"},
 }
+
+# When the live service fails for one of the demonstration flights, the
+# demonstration data is shown instead, labelled as such, so a demonstration on
+# the free AviationStack plan (100 requests a month) still shows a status.
+LIVE_UNAVAILABLE = "live_unavailable"
 
 
 def _now() -> datetime:
@@ -108,12 +114,18 @@ def normalize_live_flight(flight: Dict, flight_number: str) -> Dict:
     )
 
 
+def _demo_fallback(flight_number: str) -> Dict:
+    result = _demo_flight(flight_number)
+    result["reason"] = LIVE_UNAVAILABLE
+    return result
+
+
 def _demo_flight(flight_number: str) -> Dict:
     demo = _DEMO_FLIGHTS.get(flight_number)
     if not demo:
         return _result(SOURCE_DEMO, flight_number, False,
                        reason=f"{flight_number} is not one of the demonstration flights "
-                              f"(KQ100, KQ310, KQ203), and live flight data is not configured.")
+                              f"({', '.join(_DEMO_FLIGHTS)}), and live flight data is not configured.")
     eta = _now() + timedelta(minutes=demo["delay_minutes"])
     return _result(SOURCE_DEMO, flight_number, True, route=demo["route"], status=demo["status"],
                    delay_minutes=demo["delay_minutes"], gate=demo["gate"], estimated=_stamp(eta))
@@ -144,8 +156,10 @@ def get_flight_status(flight_number: str) -> Dict:
     """Live data when a key is configured, demonstration data otherwise.
 
     In live mode a failure is reported as unavailable, with the reason kept in
-    `last_live_error` for the operator. It is never replaced by demonstration
-    data.
+    `last_live_error` for the operator. For one of the demonstration flights
+    the labelled demonstration data is shown instead, saying that the live
+    service did not answer; any other flight is reported as unavailable.
+    Nothing is ever presented as live that did not come from the provider.
     """
     global last_live_error
     flight_number = flight_number.upper().strip()
@@ -156,10 +170,14 @@ def get_flight_status(flight_number: str) -> Dict:
         live = _fetch_live(flight_number)
     except Exception as exc:
         last_live_error = f"{type(exc).__name__}: {exc}"
+        if flight_number in _DEMO_FLIGHTS:
+            return _demo_fallback(flight_number)
         return _result(SOURCE_LIVE, flight_number, False,
                        reason="The live flight data service could not be reached.")
     if live is None:
         last_live_error = f"no record returned for {flight_number}"
+        if flight_number in _DEMO_FLIGHTS:
+            return _demo_fallback(flight_number)
         return _result(SOURCE_LIVE, flight_number, False,
                        reason=f"No current flight was found for {flight_number}.")
     last_live_error = None
@@ -197,5 +215,8 @@ def describe(status: Dict) -> str:
         provider = LIVE_SOURCES.get(status.get("source"), "live data")
         return (f"Live status for {number} ({provider}, retrieved "
                 f"{status.get('retrieved_at_utc')}): {body}.")
+    if status.get("reason") == LIVE_UNAVAILABLE:
+        return (f"The live flight service did not return {number} just now, so this is "
+                f"demonstration data - not live flight information: {body}.")
     return (f"Demonstration data for {number} - this is not live flight information: "
             f"{body}.")

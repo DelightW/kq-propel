@@ -230,6 +230,12 @@ def classify_frustration(message: str) -> Dict:
     # it is a request for information, and is kept below the empathy threshold.
     elif _plain_question(message):
         frustration_score = min(frustration_score, PLAIN_QUESTION_CEILING)
+    # Booking details ("booking bok01 surname kanja") and calm Swahili
+    # questions were scored as frustrated and answered with an apology: the
+    # model was trained on English and has never seen a booking code. Without
+    # an exclamation mark or a complaint word they are treated as calm.
+    elif _plain_details(message):
+        frustration_score = min(frustration_score, PLAIN_QUESTION_CEILING)
     label = "frustrated" if frustration_score >= 0.5 else "calm"
     return {
         "label": label,
@@ -263,6 +269,23 @@ def _plain_question(message: str) -> bool:
     if any(len(w) >= 3 and w.isupper() for w in words if w not in ("KQ", "USD", "KES")):
         return False
     return bool(_PLAIN_START_RE.match(text)) and not _COMPLAINT_RE.search(text)
+
+
+_CODE_RE = re.compile(r"\b(?=[A-Za-z0-9]*\d)(?=[A-Za-z0-9]*[A-Za-z])[A-Za-z0-9]{6}\b")
+# Swahili words of complaint: "useless", "angry", "tired (of this)", "why",
+# "still", "nobody", "lost".
+_SW_COMPLAINT_RE = re.compile(r"\b(hasira|nimechoka|nimekasirika|mbaya|kwa\s+nini|bado|hakuna\s+mtu|"
+                              r"ovyo|upuuzi)\b", re.I)
+
+
+def _plain_details(message: str) -> bool:
+    text = (message or "").strip()
+    if "!" in text or _COMPLAINT_RE.search(text) or _SW_COMPLAINT_RE.search(text):
+        return False
+    if _CODE_RE.search(text) and len(re.findall(r"\S+", text)) <= 12:
+        return True
+    from app import swahili                       # late import: swahili has no model
+    return swahili.is_swahili(text)
 
 
 def _too_short_to_judge(message: str) -> bool:

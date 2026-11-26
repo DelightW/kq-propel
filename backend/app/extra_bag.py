@@ -126,10 +126,10 @@ def reply(reference: str, segment: Dict, q: Dict) -> str:
 def ask_for_booking() -> str:
     from app import config
     text = ("The extra bag fee depends on your route, so I need your booking first. Please send your "
-            "**booking reference** and **surname**, for example \"booking ABC123, surname Kanja\", and "
+            "**booking reference** and **surname**, for example \"BOOK01 Kanja\", and "
             "I'll quote the fee for that trip.")
     if not config.KQ_BOOKING_API_URL:
         text += ("\n\nThis prototype is not connected to Kenya Airways' booking system, so only demonstration "
-                 "bookings can be found. To try one, use booking **KQDEMO** with surname **Wanjiru** "
-                 "(sample data, not a real booking).")
+                 "bookings can be found: **BOOK01** to **BOOK04**, all with surname **Kanja** "
+                 "(sample data, not real bookings).")
     return text

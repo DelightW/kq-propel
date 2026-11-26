@@ -13,6 +13,7 @@ Two modes, like the flight tool:
   * Live (KQ_BOOKING_API_URL set). The reference and surname are POSTed to
     Kenya Airways' booking service; nothing is invented on failure.
   * Demo (no URL). Fixed demonstration bookings, labelled as such:
+    BOOK01 to BOOK04, all with the surname Kanja (see _DEMO), and the older
     KQDEMO / Wanjiru, KQBIZ1 / Wambui and KQDLW1 / Wangui, plus KQNC01 / Kanja,
     KQNC02 / Wanjiro, KQNC03 / Wambui and KQNC04 / Wangui for trying name
     corrections (KQNC01 and KQNC04 are domestic).
@@ -53,6 +54,31 @@ SOURCE_LIVE = "kenya_airways_booking"
 SOURCE_DEMO = "demo"
 
 _DEMO = {
+    # Simple demonstration bookings, all under the surname Kanja, so a
+    # demonstration needs nothing to be remembered but BOOK01 to BOOK04:
+    # BOOK01 London (Economy), BOOK02 London with a misspelt first name to
+    # correct ("Delite" -> "Delight"), BOOK03 Mombasa (domestic), BOOK04
+    # Amsterdam (Business).
+    ("BOOK01", "KANJA"): [{
+        "flight_number": "KQ100", "origin": "Nairobi", "origin_code": "NBO",
+        "destination": "London", "destination_code": "LHR", "departure_utc": "2026-12-14T22:40Z",
+        "cabin": "Economy", "fare_brand": "Economy Classic",
+        "checked_baggage": {"pieces": 2, "weight_kg": 23}}],
+    ("BOOK02", "KANJA"): [{
+        "flight_number": "KQ100", "origin": "Nairobi", "origin_code": "NBO",
+        "destination": "London", "destination_code": "LHR", "departure_utc": "2026-12-16T22:40Z",
+        "cabin": "Economy", "fare_brand": "Economy Classic",
+        "checked_baggage": {"pieces": 2, "weight_kg": 23}}],
+    ("BOOK03", "KANJA"): [{
+        "flight_number": "KQ612", "origin": "Nairobi", "origin_code": "NBO",
+        "destination": "Mombasa", "destination_code": "MBA", "departure_utc": "2026-12-19T06:00Z",
+        "cabin": "Economy", "fare_brand": "Economy Classic",
+        "checked_baggage": {"pieces": 1, "weight_kg": 23}}],
+    ("BOOK04", "KANJA"): [{
+        "flight_number": "KQ203", "origin": "Nairobi", "origin_code": "NBO",
+        "destination": "Amsterdam", "destination_code": "AMS", "departure_utc": "2026-12-21T08:15Z",
+        "cabin": "Business", "fare_brand": "Business Flex",
+        "checked_baggage": {"pieces": 2, "weight_kg": 32}}],
     ("KQDEMO", "WANJIRU"): [{
         "flight_number": "KQ100", "origin": "Nairobi", "origin_code": "NBO",
         "destination": "London", "destination_code": "LHR", "departure_utc": "2026-12-12T22:40Z",
@@ -92,6 +118,10 @@ _DEMO = {
         "checked_baggage": {"pieces": 1, "weight_kg": 23}}],
 }
 _DEMO_PASSENGERS = {
+    ("BOOK01", "KANJA"): ["Delight Kanja"],
+    ("BOOK02", "KANJA"): ["Delite Kanja"],
+    ("BOOK03", "KANJA"): ["Delight Kanja"],
+    ("BOOK04", "KANJA"): ["Delight Kanja"],
     ("KQDEMO", "WANJIRU"): ["Delight Wanjiru"],
     ("KQBIZ1", "WAMBUI"): ["Delight Wambui"],
     ("KQDLW1", "WANGUI"): ["Delight Wangui"],
@@ -122,6 +152,37 @@ TRIP_SENSITIVE_RE = re.compile(
     r"hand\s+luggage|cabin\s+bag|carry[\s-]?on)\b", re.IGNORECASE)
 
 
+# A message that is only a code and a surname: "BOOK01 Kanja", "kqdlw1, Wangui".
+# The code must contain both a letter and a digit, so two ordinary words are
+# never taken for a booking.
+_BARE_RE = re.compile(r"^\W*([A-Za-z0-9]{6})\s*[,;:/-]?\s*([A-Za-z][A-Za-z'-]{1,29})\W*$")
+_NOT_A_SURNAME = {"PLEASE", "STATUS", "THANKS", "TODAY", "NOW", "FLIGHT", "BOOKING", "DELAYED"}
+
+
+_LONE_RE = re.compile(r"^\W*([A-Za-z0-9]{6})\W*$")
+_FLIGHT_LIKE_RE = re.compile(r"^KQ\d+$", re.IGNORECASE)
+
+
+def _is_code(code: str) -> bool:
+    return (any(c.isdigit() for c in code) and any(c.isalpha() for c in code)
+            and not _FLIGHT_LIKE_RE.match(code))
+
+
+def _bare(message: str):
+    m = _BARE_RE.match(message or "")
+    if not m:
+        lone = _LONE_RE.match(message or "")
+        if lone and _is_code(lone.group(1)):
+            return lone.group(1).upper(), None
+        return None
+    code, surname = m.group(1), m.group(2)
+    if not _is_code(code):
+        return None
+    if surname.upper() in _NOT_A_SURNAME:
+        return None
+    return code.upper(), surname
+
+
 def find_reference(message: str) -> Optional[str]:
     """The booking reference in a message, or None. A six-letter word after
     "booking" is usually just a word ("my booking online"), so a code must
@@ -133,14 +194,16 @@ def find_reference(message: str) -> Optional[str]:
             continue
         if any(ch.isdigit() for ch in typed) or typed.isupper():
             return code
-    return None
+    bare = _bare(message)
+    return bare[0] if bare else None
 
 
 def find_surname(message: str) -> Optional[str]:
     m = _SURNAME_RE.search(message or "")
-    if not m:
-        return None
-    return (m.group(1) or m.group(2)).strip("'-")
+    if m:
+        return (m.group(1) or m.group(2)).strip("'-")
+    bare = _bare(message)
+    return bare[1].strip("'-") if bare and bare[1] else None
 
 
 def _now() -> datetime:

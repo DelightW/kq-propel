@@ -179,12 +179,48 @@ def test_booking_lookup_without_a_reference_asks_for_one():
                                   "Show me my booking details")):
         result = turn(f"cs_lookup_{i}", question)
         assert "booking reference" in result["answer"] and "surname" in result["answer"], question
-        assert "KQDEMO" in result["answer"] and "sample data" in result["answer"], "the demo is labelled"
+        assert "BOOK01" in result["answer"] and "sample data" in result["answer"], "the demo is labelled"
         assert not result.get("sources"), question
     for question in ("Can I change my booking?", "How much does it cost to cancel my booking?"):
         assert "I can look that up" not in turn("cs_lookup_policy", question)["answer"], question
     turn("cs_lookup_9", "Find my booking")
     assert "Delight Wanjiru" in turn("cs_lookup_9", "booking KQDEMO, surname Wanjiru")["answer"]
+
+
+def test_simple_demo_bookings_and_a_bare_reference_are_found():
+    # 26 Nov demonstration: "KQDLW1 Wangui" (no "booking", no "surname") was
+    # declined as out of scope, so the name correction never started.
+    for i, message in enumerate(("BOOK01 Kanja", "book01 kanja", "BOOK01, Kanja",
+                                 "booking BOOK01 surname Kanja", "KQDLW1 Wangui")):
+        answer = turn(f"cs_bare_{i}", message)["answer"]
+        assert "I found demonstration booking" in answer, (message, answer[:150])
+    assert "also need the surname" in turn("cs_bare_9", "BOOK01")["answer"]
+    for message in ("hello there", "KQ100 status", "check KQ1001"):
+        assert "I found demonstration booking" not in turn("cs_bare_x", message)["answer"], message
+    # The name correction runs from the bare form: BOOK02 has the misspelt "Delite".
+    turn("cs_bare_nc", "I want to correct my name")
+    assert "Delite Kanja" in turn("cs_bare_nc", "BOOK02 Kanja")["answer"]
+    summary = turn("cs_bare_nc", "Delight Kanja")["answer"]
+    assert "USD 75.00" in summary and "3 character" in summary, summary[:300]
+
+
+def test_booking_details_are_not_answered_with_an_apology():
+    for i, message in enumerate(("booking book02 surname kanja", "BOOK02 Kanja")):
+        result = turn(f"cs_calm_bk_{i}", message)
+        assert not result["answer"].startswith("I'm really sorry"), result["answer"][:120]
+
+
+def test_status_of_this_flight_asks_for_the_number():
+    # "What's the status of this flight?" with no number was declined as out of scope.
+    answer = turn("cs_status_nonum", "What's the status of this flight?")["answer"]
+    assert "flight number" in answer and "KQ100" in answer, answer[:200]
+
+
+def test_swahili_delayed_bag_reaches_the_delayed_baggage_policy():
+    # It used to apologise and answer with the hand-baggage size rule.
+    answer = turn("cs_sw_delay", "Mizigo yangu imechelewa, nifanye nini?")["answer"]
+    assert "file reference" in answer and "40cm" not in answer, answer[:300]
+    assert "sorry for the trouble" not in answer, answer[:200]
 
 
 def test_subject_outside_the_policies_is_declined():
