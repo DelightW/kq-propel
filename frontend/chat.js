@@ -443,12 +443,8 @@
       if (split.after) { renderWithCards(bubble, split.after, cards); }
     }
 
-    if (meta && meta.sentiment && meta.sentiment.label === "frustrated") {
-      var tone = document.createElement("span");
-      tone.className = "tone frustrated";
-      tone.textContent = "Priority support - frustration detected";
-      bubble.appendChild(tone);
-    }
+    // The frustration score is for staff (dashboard), not shown to the
+    // passenger: the reply's wording already acknowledges the difficulty.
 
     chatWindow.appendChild(bubble);
     if (role === "user") { chatWindow.appendChild(promptActions(text || "")); }
