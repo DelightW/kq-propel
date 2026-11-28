@@ -151,6 +151,25 @@ CREATE TABLE IF NOT EXISTS chat_sessions (
     ip TEXT
 );
 
+-- Passenger accounts (optional sign-in, app/passengers.py). Emails are stored
+-- in lower case; passwords only as scrypt hashes.
+CREATE TABLE IF NOT EXISTS passenger_accounts (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    email TEXT NOT NULL UNIQUE,
+    display_name TEXT,
+    password_hash TEXT NOT NULL,
+    created_at TEXT NOT NULL,
+    last_login_at TEXT
+);
+
+-- Passenger sign-ins. Only the SHA-256 digest of the cookie token is stored.
+CREATE TABLE IF NOT EXISTS passenger_sessions (
+    token_hash TEXT PRIMARY KEY,
+    account_id INTEGER NOT NULL,
+    created_at TEXT NOT NULL,
+    expires_at TEXT NOT NULL
+);
+
 -- What the last answered question was about, so a follow-up such as "what
 -- about Business class?" or "is that flight delayed?" keeps its context.
 CREATE TABLE IF NOT EXISTS conversation_context (

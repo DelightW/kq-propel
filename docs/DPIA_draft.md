@@ -14,6 +14,7 @@ KQ-Propel is a chat assistant that answers passenger questions from Kenya Airway
 | Frustration score and label for each message | `conversations` table | Acknowledging difficulty and offering a person | Derived by the classifier |
 | Last question and flight number (30 minutes) | `conversation_context` table | Understanding follow-up questions | Derived |
 | IP address, session timestamps | `chat_sessions` table | Session security, misuse prevention | Browser |
+| Optional passenger account: email, optional name, scrypt password hash; sign-in token digests | `passenger_accounts`, `passenger_sessions` tables | Keeping a passenger's chats and receipts across devices; deleted with all its chats on request (`/api/chat/account/delete`) | Passenger |
 | Fee offer in progress | `payment_state` table | Completing a payment the passenger accepted | Derived from policy |
 | M-Pesa phone number, amount, status and reference | `transactions` table | Sending the payment request; financial record | Passenger, payment provider |
 | Handover case, reason, frustration score | `handovers` table | Connecting the passenger with staff | Passenger |

@@ -29,6 +29,15 @@
       </div>
     </div>
     <div class="topbar-actions">
+      <div class="account" id="account-guest">
+        <button id="login-btn" class="auth-btn solid" type="button">Log in</button>
+        <button id="signup-btn" class="auth-btn" type="button">Sign up</button>
+      </div>
+      <div class="account" id="account-user" hidden>
+        <span class="avatar" id="account-avatar" aria-hidden="true"></span>
+        <span class="account-name" id="account-name"></span>
+        <button id="logout-btn" class="auth-btn" type="button">Log out</button>
+      </div>
       <button id="sidebar-toggle" class="ghost-btn" type="button" aria-label="Your chats" aria-controls="sidebar" aria-expanded="false">
         <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M4 5h16v11H9l-5 4z"/></svg>
         <span class="btn-label">Chats</span>
@@ -51,7 +60,10 @@
       <div class="thread-list" id="thread-list">
         <p class="thread-empty">Your chats will appear here.</p>
       </div>
-      <p class="sidebar-note">Chats are kept for this browser only.</p>
+      <div class="sidebar-foot" id="sidebar-foot">
+        <p class="sidebar-note" id="sidebar-note">Chats are kept for this browser only.</p>
+        <button id="sidebar-login" class="auth-btn solid wide" type="button">Log in to keep them on any device</button>
+      </div>
     </nav>
 
     <section class="chat-column" aria-label="Chat">
@@ -117,6 +129,35 @@
 
   <div class="scrim" id="scrim" hidden></div>
 </div>
+
+<dialog id="auth-dialog" class="auth-dialog" aria-labelledby="auth-title">
+  <form id="auth-form" novalidate>
+    <button type="button" class="icon-btn auth-close" id="auth-close" aria-label="Close">
+      <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M6 6l12 12M18 6L6 18"/></svg>
+    </button>
+    <h2 id="auth-title">Log in</h2>
+    <p class="auth-sub">Keep your chats and receipts, and open them on any device. You can still ask questions without an account.</p>
+    <div class="auth-field" id="auth-name-field" hidden>
+      <label for="auth-name">Name <span class="optional">(optional)</span></label>
+      <input id="auth-name" name="name" type="text" autocomplete="name" maxlength="60" />
+    </div>
+    <div class="auth-field">
+      <label for="auth-email">Email address</label>
+      <input id="auth-email" name="email" type="email" autocomplete="email" required maxlength="254" />
+    </div>
+    <div class="auth-field">
+      <label for="auth-password">Password</label>
+      <input id="auth-password" name="password" type="password" autocomplete="current-password" required
+             minlength="8" maxlength="200" aria-describedby="auth-password-hint" />
+      <p class="auth-hint" id="auth-password-hint">At least 8 characters.</p>
+    </div>
+    <p class="auth-error" id="auth-error" role="alert"></p>
+    <button type="submit" class="auth-submit" id="auth-submit">Continue</button>
+    <p class="auth-switch"><span id="auth-switch-text">No account yet?</span>
+      <button type="button" class="link-btn" id="auth-switch">Sign up</button></p>
+    <p class="auth-note">Research prototype: this is not a Kenya Airways account, and no email is sent.</p>
+  </form>
+</dialog>
 
 <script src="/static/chat.js"></script>
 </body>

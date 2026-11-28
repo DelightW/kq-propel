@@ -12,13 +12,15 @@ It runs on Render's free plan, so the first visit after a quiet period can take 
 
 - "How many bags can I check in Economy to London?" and then "What about Business class?" (the follow-up keeps the context)
 - "BOOK01 Kanja" (a demo booking; BOOK01 to BOOK04 all use the surname Kanja, and BOOK02 has a misspelt first name to correct)
-- "I need to correct the spelling of my name", then "booking KQDLW1, surname Wangui", then the corrected name "Delight Wambui". The assistant counts the characters changed and quotes the fee.
-- "I want to pay for an extra bag", then a booking such as "booking KQDLW1, surname Wangui". The fee comes from Kenya Airways' heavy-bag table for that route (75 to Europe from Nairobi). The table has no currency, so the prototype charges it in US dollars and says so.
+- "I want to correct my name", then "BOOK02 Kanja", then the corrected name "Delight Kanja". The assistant counts the characters changed and quotes the fee.
+- "I want to pay for an extra bag", then a booking such as "BOOK03 Kanja". The fee comes from Kenya Airways' heavy-bag table for that route (25 on a domestic flight, 75 to Europe from Nairobi). The table has no currency, so the prototype charges it in US dollars and says so.
 - More demo bookings with a name to correct: `KQNC01` / Kanja and `KQNC04` / Wangui (domestic, lower fees), `KQNC02` / Wanjiro (try "Delight Wanjiru") and `KQNC03` / Wambui (Business).
 
 The chat keeps a list of your earlier chats in this browser: start a new chat, reopen an old one, pin it or delete it (deleting erases it).
 
 Every answer's **reasoning steps** (what the assistant checked, what it retrieved and why it answered the way it did) are saved with it. Staff can open them under **Conversations** in the dashboard at `/admin`.
+
+- "Log in" or "Sign up" (top right) is optional: signed in, your chats and receipts open on any device.
 
 ## How it works
 

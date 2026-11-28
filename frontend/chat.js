@@ -863,7 +863,7 @@
     [["Pinned", pinned], ["Recent", recent]].forEach(function (group) {
       if (!group[1].length) { return; }
       var id = "threads-" + group[0].toLowerCase();
-      var head = document.createElement("h3");
+      var head = document.createElement("h2");
       head.className = "thread-group";
       head.id = id;
       head.textContent = group[0];
@@ -1205,6 +1205,127 @@
       })
       .catch(function () { /* the conversation still works without its history */ });
   }
+
+  /* ------------------------------ sign-in ------------------------------ */
+
+  // Optional. A guest can ask anything; signing in keeps the chats (and the
+  // receipts in them) with the account, so they open on any device.
+  var authDialog = document.getElementById("auth-dialog");
+  var authForm = document.getElementById("auth-form");
+  var authTitle = document.getElementById("auth-title");
+  var authNameField = document.getElementById("auth-name-field");
+  var authEmail = document.getElementById("auth-email");
+  var authPassword = document.getElementById("auth-password");
+  var authName = document.getElementById("auth-name");
+  var authError = document.getElementById("auth-error");
+  var authSubmit = document.getElementById("auth-submit");
+  var authSwitch = document.getElementById("auth-switch");
+  var authSwitchText = document.getElementById("auth-switch-text");
+  var accountGuest = document.getElementById("account-guest");
+  var accountUser = document.getElementById("account-user");
+  var accountName = document.getElementById("account-name");
+  var accountAvatar = document.getElementById("account-avatar");
+  var sidebarNote = document.getElementById("sidebar-note");
+  var sidebarLogin = document.getElementById("sidebar-login");
+  var authMode = "login";
+
+  function showAccount(account) {
+    accountGuest.hidden = !!account;
+    accountUser.hidden = !account;
+    sidebarLogin.hidden = !!account;
+    if (account) {
+      var label = account.name || account.email;
+      accountName.textContent = label;
+      accountAvatar.textContent = label.charAt(0).toUpperCase();
+      accountUser.setAttribute("aria-label", "Signed in as " + account.email);
+      sidebarNote.textContent = "Chats are saved to your account (" + account.email + ").";
+    } else {
+      sidebarNote.textContent = "Chats are kept for this browser only.";
+    }
+  }
+
+  function setAuthMode(mode) {
+    authMode = mode;
+    var signup = mode === "signup";
+    authTitle.textContent = signup ? "Create an account" : "Log in";
+    authNameField.hidden = !signup;
+    authPassword.setAttribute("autocomplete", signup ? "new-password" : "current-password");
+    authSwitchText.textContent = signup ? "Already have an account?" : "No account yet?";
+    authSwitch.textContent = signup ? "Log in" : "Sign up";
+    authError.textContent = "";
+  }
+
+  function openAuth(mode) {
+    setAuthMode(mode);
+    authForm.reset();
+    if (typeof authDialog.showModal === "function") { authDialog.showModal(); }
+    else { authDialog.setAttribute("open", ""); }
+    (mode === "signup" ? authName : authEmail).focus();
+  }
+
+  function closeAuth() {
+    if (typeof authDialog.close === "function") { authDialog.close(); }
+    else { authDialog.removeAttribute("open"); }
+  }
+
+  function accountApi(path, body) {
+    return fetch(API + "/account" + path, {
+      method: body ? "POST" : "GET",
+      credentials: "same-origin",
+      headers: body ? { "Content-Type": "application/json" } : undefined,
+      body: body ? JSON.stringify(body) : undefined
+    }).then(function (r) {
+      return r.json().catch(function () { return {}; }).then(function (d) {
+        if (!r.ok) { throw new Error(d.detail || ("HTTP " + r.status)); }
+        return d;
+      });
+    });
+  }
+
+  document.getElementById("login-btn").addEventListener("click", function () { openAuth("login"); });
+  document.getElementById("signup-btn").addEventListener("click", function () { openAuth("signup"); });
+  sidebarLogin.addEventListener("click", function () { openAuth("login"); });
+  document.getElementById("auth-close").addEventListener("click", closeAuth);
+  authSwitch.addEventListener("click", function () {
+    setAuthMode(authMode === "signup" ? "login" : "signup");
+    (authMode === "signup" ? authName : authEmail).focus();
+  });
+
+  authForm.addEventListener("submit", function (e) {
+    e.preventDefault();
+    var email = authEmail.value.trim();
+    var password = authPassword.value;
+    if (!email || email.indexOf("@") < 1) { authError.textContent = "Please enter your email address."; authEmail.focus(); return; }
+    if (password.length < 8) { authError.textContent = "The password must have at least 8 characters."; authPassword.focus(); return; }
+    var body = { email: email, password: password };
+    if (authMode === "signup" && authName.value.trim()) { body.name = authName.value.trim(); }
+    authSubmit.disabled = true;
+    authError.textContent = "";
+    accountApi(authMode === "signup" ? "/signup" : "/login", body)
+      .then(function (d) {
+        showAccount(d.account);
+        closeAuth();
+        loadThreads();
+        input.focus();
+      })
+      .catch(function (err) { authError.textContent = err.message; })
+      .then(function () { authSubmit.disabled = false; });
+  });
+
+  document.getElementById("logout-btn").addEventListener("click", function () {
+    if (busy) { return; }
+    setBusy(true);
+    accountApi("/logout", {})
+      .then(function (d) {
+        sessionId = d.session_id;
+        showAccount(null);
+        resetView();
+      })
+      .catch(function (err) { addBubble("bot", "I couldn't log you out just now (" + err.message + ")."); })
+      .then(function () { setBusy(false); loadThreads(); });
+  });
+
+  accountApi("").then(function (d) { showAccount(d.account); }, function () { showAccount(null); });
 
   /* ------------------------------ greeting ------------------------------ */
 
