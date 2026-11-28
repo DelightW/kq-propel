@@ -110,8 +110,7 @@ def build(row: Dict) -> bytes:
     pdf.set_y(-34)
     pdf.set_font("Helvetica", "", 7.5)
     pdf.set_text_color(*SOFT)
-    pdf.multi_cell(0, 4, "Issued by KQ-Propel, an agentic support assistant built as a Strathmore University "
-                         "research prototype. This is not a Kenya Airways document. Check the M-Pesa receipt "
+    pdf.multi_cell(0, 4, "Issued by KQ-Propel. This is not a Kenya Airways document. Check the M-Pesa receipt "
                          "number against your M-Pesa statement.", new_x="LMARGIN", new_y="NEXT")
     pdf.cell(0, 4, "Generated " + datetime.now(EAT).strftime("%d %b %Y, %H:%M EAT"))
     return bytes(pdf.output())
