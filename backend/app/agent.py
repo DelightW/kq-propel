@@ -144,6 +144,47 @@ OUT_OF_SCOPE_REPLY = (
     "around one of those?"
 )
 
+# Kenya Airways services this assistant cannot arrange and no policy document
+# covers: seats, upgrades, meals, lounges, on-board wifi, buying a new ticket,
+# children travelling alone. They are airline business, so "out of scope" is
+# the wrong answer, and retrieval used to answer them from the nearest section
+# ("choose a window seat" got the infant-seat rule). The passenger is sent to
+# the counter or the contact centre instead.
+_UNSUPPORTED_SERVICE_RE = re.compile(
+    r"\b(?:choose|select|pick|change|reserve|book|get|want|need|request|swap|move)\b[^.?!]{0,30}"
+    r"\b(?:seat|seats|seating|legroom|leg\s+room)\b"
+    r"|\b(?:window|aisle|exit[\s-]row|bulkhead)\s+seats?\b|\b(?:more|extra)\s+leg\s?room\b"
+    r"|\bupgrad(?:e|ed|es|ing)\b"
+    r"|\b(?:special|vegetarian|vegan|halal|kosher|gluten[\s-]free|diabetic|child(?:ren)?'?s?|kids?|baby)\s+meals?\b"
+    r"|\bmeal\s+(?:request|preference|choice|option)s?\b|\b(?:order|request|pre-?order)\s+(?:a\s+)?meal\b"
+    r"|\bwi-?fi\b|\binternet\s+on\s+(?:board|the\s+(?:plane|flight))\b|\bin-?flight\s+entertainment\b"
+    r"|\b(?:book|buy|purchase|reserve)\s+(?:me\s+)?(?:a|an|my|the|two|new)?\s*(?:new\s+|return\s+|one[\s-]way\s+)?"
+    r"(?:flight|ticket|tickets)\b"
+    r"|\bunaccompanied\s+minors?\b|\b(?:child|children|son|daughter|kid|kids)\b[^.?!]{0,25}\b(?:alone|by\s+(?:him|her|them)sel(?:f|ves))\b",
+    re.IGNORECASE)
+# A question about the published fee for booking ("How much does it cost to
+# book a ticket by phone?") is a policy question, as is lounge access after a
+# delay; those go to retrieval as before.
+_POLICY_ANGLE_RE = re.compile(r"\b(?:how\s+much|cost|costs|fee|fees|price|charge|charged|delay|delayed|"
+                              r"infants?|baby|babies|car\s+seat|stroller|pushchair|bags?|baggage|luggage|"
+                              r"cabin\s+piece|allowance|wheelchair)\b", re.IGNORECASE)
+_LOUNGE_RE = re.compile(r"\blounges?\b", re.IGNORECASE)
+
+
+def _unsupported_service(message: str) -> bool:
+    if _POLICY_ANGLE_RE.search(message or ""):
+        return False
+    return bool(_UNSUPPORTED_SERVICE_RE.search(message or "") or _LOUNGE_RE.search(message or ""))
+
+
+def _counter_reply() -> str:
+    return ("That's a Kenya Airways request I can't take care of in this chat. Please visit a Kenya Airways "
+            "ticket office or the check-in counter at the airport, or contact "
+            f"{config.HANDOVER_FALLBACK_CONTACT}, and the team will help you.\n\n"
+            "Here I can help with baggage allowances and fees, check-in times, refunds and ticket changes, "
+            "flight status, looking up your booking, and paying for a name correction or an extra bag.")
+
+
 GREETING_REPLY = (
     "Hello, and welcome to KQ-Propel. I'm your aviation support assistant.\n\n"
     "I can help you with:\n"
@@ -1330,6 +1371,18 @@ def _run_agent_turn(session_id: str, message: str) -> Dict:
             trace.append({"step": "thought",
                           "content": (f"\"That flight\" refers to {flight_number}, named "
                                       f"earlier in the conversation.")})
+    if _unsupported_service(message):
+        trace.append({
+            "step": "thought",
+            "content": ("A Kenya Airways service this assistant cannot arrange and no policy covers "
+                        "(seats, upgrades, meals, lounges, wifi, new tickets, children travelling alone). "
+                        "Sending the passenger to the counter or contact centre instead of answering "
+                        "from an unrelated section."),
+        })
+        return _finalize_direct(session_id, message,
+                                 _apply_empathy(_counter_reply(), sentiment_result),
+                                 trace, sentiment_result)
+
     if _SCHEDULE_RE.search(message) and not flight_number:
         trace.append({
             "step": "thought",

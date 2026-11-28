@@ -271,6 +271,8 @@ def _plain_question(message: str) -> bool:
     return bool(_PLAIN_START_RE.match(text)) and not _COMPLAINT_RE.search(text)
 
 
+_REQUEST_START_RE = re.compile(r"^(?:i\s+(?:want|need|would\s+like)|i'd\s+like|please|can\s+i|could\s+i)\b",
+                               re.I)
 _CODE_RE = re.compile(r"\b(?=[A-Za-z0-9]*\d)(?=[A-Za-z0-9]*[A-Za-z])[A-Za-z0-9]{6}\b")
 # Swahili words of complaint: "useless", "angry", "tired (of this)", "why",
 # "still", "nobody", "lost".
@@ -283,6 +285,13 @@ def _plain_details(message: str) -> bool:
     if "!" in text or _COMPLAINT_RE.search(text) or _SW_COMPLAINT_RE.search(text):
         return False
     if _CODE_RE.search(text) and len(re.findall(r"\S+", text)) <= 12:
+        return True
+    # A calm request ("I want more legroom", "I need a vegetarian meal") with
+    # no complaint word and no shouting is not frustration.
+    words = re.findall(r"[A-Za-z']+", text)
+    shouting = any(len(w) >= 3 and w.isupper() for w in words if w not in ("KQ", "USD", "KES"))
+    if (_REQUEST_START_RE.match(text) and not shouting and len(words) <= 15
+            and not re.search(r"[.;]\s+\S", text)):
         return True
     from app import swahili                       # late import: swahili has no model
     return swahili.is_swahili(text)

@@ -223,6 +223,21 @@ def test_swahili_delayed_bag_reaches_the_delayed_baggage_policy():
     assert "sorry for the trouble" not in answer, answer[:200]
 
 
+def test_airline_requests_the_chat_cannot_do_go_to_the_counter():
+    # They used to be answered from the nearest policy section ("choose a
+    # window seat" got the infant-seat rule) or declined as out of scope.
+    for i, q in enumerate(("I want more legroom", "I want to choose a window seat", "Can I upgrade to Business class?",
+                           "I need a vegetarian meal on my flight", "I want to book a flight to London",
+                           "Is there wifi on the plane?")):
+        answer = turn(f"cs_counter_{i}", q)["answer"]
+        assert answer.startswith("That's a Kenya Airways request I can't take care of"), (q, answer[:120])
+    # Not airline business: still out of scope. Policy questions still answered.
+    assert turn("cs_counter_h", "Can I book a hotel room?")["answer"].startswith(agent.OUT_OF_SCOPE_REPLY[:40])
+    assert "12kg" in turn("cs_counter_i", "Does an infant need its own seat?")["answer"]
+    assert "50 US dollars" in turn("cs_counter_f", "How much does it cost to book a ticket by phone?")["answer"]
+    assert not turn("cs_counter_t", "I want more legroom")["answer"].startswith("I'm really sorry")
+
+
 def test_subject_outside_the_policies_is_declined():
     # "fee" alone used to ground a question about something the policies never mention.
     for question in ("What is the fee for a pet?", "Can I bring my dog?"):
