@@ -36,7 +36,7 @@ ROLE_LABELS = {
 # route (auth.require_role); this list only decides which panels to draw.
 PANELS = {
     ADMIN: ["metrics", "requests", "handovers", "conversations", "transactions", "comparison",
-            "knowledge", "audit", "privacy", "staff"],
+            "knowledge", "audit", "staff"],
     AGENT: ["metrics", "requests", "handovers", "conversations", "transactions", "knowledge"],
     ANALYST: ["metrics", "comparison", "knowledge"],
 }

@@ -609,15 +609,12 @@
       if (subtitle) { subtitle.textContent = mode.description || ""; }
     }
 
+    // The heading and subtitle above already state what was compared, so the
+    // separate warning banner is not shown.
     var banner = document.getElementById("comparison-caveat");
     if (banner) {
-      if (mode.caveat) {
-        banner.textContent = mode.caveat;
-        banner.style.display = "";
-      } else {
-        banner.textContent = "";
-        banner.style.display = "none";
-      }
+      banner.textContent = "";
+      banner.style.display = "none";
     }
 
     var status = "Completed " + results.length + " queries from the evaluation dataset (" +
