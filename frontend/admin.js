@@ -1227,7 +1227,7 @@
     tr.appendChild(sess);
     var mc = td();
     mc.appendChild(el("span", "method " + (method === "card" ? "m-card" : "m-mpesa"),
-                      method === "card" ? "Card" : "M-Pesa"));
+                      method === "card" ? "PayPal" : "M-Pesa"));
     tr.appendChild(mc);
     tr.appendChild(td(r.phone_number || "-", "mono"));
     tr.appendChild(td(money(currency, r.amount), "num strong"));

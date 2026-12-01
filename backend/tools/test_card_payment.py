@@ -137,7 +137,7 @@ def test_the_card_message_states_no_conversion_is_applied():
 def test_the_offer_presents_both_rails_and_qualifies_mpesa():
     message = agent._offer_payment_message(75.0, "USD", round(75.0 * config.USD_TO_KES_RATE))
     lower = message.lower()
-    assert "card" in lower
+    assert "paypal" in lower
     assert "m-pesa" in lower
     # The Kenyan-number limitation is the whole reason the card rail exists;
     # omitting it would send guests abroad down a rail that cannot serve them.

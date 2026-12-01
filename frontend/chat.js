@@ -633,7 +633,7 @@
     head.className = "pay-head";
     var logo = document.createElement("span");
     logo.className = "pay-logo";
-    logo.textContent = isCard ? "CARD" : "M-PESA";
+    logo.textContent = isCard ? "PAYPAL" : "M-PESA";
     var title = document.createElement("span");
     title.className = "pay-title";
     if (p.success) {
@@ -660,7 +660,7 @@
           ["Reference", p.reference || "-"],
           ["Order ID", p.order_id || "-"],
           ["Charged in", currency + " (the published currency - no conversion applied)"],
-          ["Channel", simulated ? "Card gateway (simulated)" : "PayPal card checkout"]
+          ["Channel", simulated ? "PayPal (simulated)" : "PayPal checkout"]
         ];
       } else {
         rows = [

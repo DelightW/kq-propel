@@ -83,7 +83,7 @@ def build(row: Dict) -> bytes:
     fields = [
         ("Status", "Paid - confirmed by the provider"),
         ("Paid for", row.get("description")),
-        ("Payment method", "M-Pesa (STK Push)" if row.get("method") == "mpesa" else "Card"),
+        ("Payment method", "M-Pesa (STK Push)" if row.get("method") == "mpesa" else "PayPal"),
         ("M-Pesa receipt" if row.get("method") == "mpesa" else "Provider receipt",
          row.get("provider_receipt") or "not yet received from the provider"),
         ("KQ-Propel reference", row.get("reference")),

@@ -74,9 +74,8 @@ def _simulated_order(amount: float, currency: str, reference: str,
         "currency": currency,
         "reference": reference,
         "message": (
-            f"A secure card checkout for {currency} {amount:,.2f} has been created for: "
-            f"{description}. Open the link to enter your card details - Visa, Mastercard "
-            f"and American Express are accepted, and you do not need a PayPal account."
+            f"A secure PayPal checkout for {currency} {amount:,.2f} has been created for: "
+            f"{description}. Open the link and log in with your PayPal account to pay."
         ),
     }
 
@@ -138,7 +137,7 @@ def create_card_order(amount: float, currency: str, reference: str,
                 "currency": currency,
                 "reference": reference,
                 "message": (
-                    f"A secure card checkout for {currency} {amount:,.2f} has been created "
+                    f"A secure PayPal checkout for {currency} {amount:,.2f} has been created "
                     f"for: {description}."
                 ),
             }

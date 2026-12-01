@@ -400,7 +400,7 @@ def _execute_payment(session_id: str, phone: str, amount: float, description: st
         return {"success": False, "rate_limited": True,
                 "message": ("I've sent several M-Pesa prompts in the last few minutes, so I'll "
                             f"wait before sending another. Please try again in "
-                            f"{ratelimit.wait_text(exc)}, or say \"card\" to pay by card instead. "
+                            f"{ratelimit.wait_text(exc)}, or say \"PayPal\" (or \"card\") to pay with PayPal instead. "
                             "Nothing has been charged.")}
 
     reference = _new_reference()
@@ -462,7 +462,7 @@ def _duplicate_payment_message(result: Dict) -> str:
     if result.get("status") == payments.PAID:
         return (f"That fee has already been paid (reference {result.get('reference')}). "
                 "You won't be charged again.")
-    rail = "M-Pesa prompt" if result.get("method") == "mpesa" else "card checkout"
+    rail = "M-Pesa prompt" if result.get("method") == "mpesa" else "PayPal checkout"
     return (f"A {rail} for this fee is already in progress (reference "
             f"{result.get('reference')}), so I haven't started another one. Complete or "
             "cancel that one first - its status is shown below.")
@@ -499,15 +499,14 @@ def _card_checkout_message(amount: float, currency: str, result: Dict) -> str:
     simulated = result.get("source") == payments.SIMULATED
     link = result.get("approval_url") or ""
     msg = (
-        f"Here's your secure card checkout for **{currency} {amount:,.2f}**.\n\n"
+        f"Here's your secure PayPal checkout for **{currency} {amount:,.2f}**.\n\n"
         f"{link}\n\n"
-        "Visa, Mastercard and American Express are accepted, and you don't need a PayPal "
-        "account - choose the card option on that page. You're charged in "
+        "Open the link and log in with your PayPal account to pay. You're charged in "
         f"{currency}, the currency the fee is published in, so there's no conversion on "
-        "our side; your bank may apply its own if your card is in another currency."
+        "our side; PayPal may apply its own if your account uses another currency."
     )
     if simulated:
-        msg += ("\n\n*(Demonstration mode: no card gateway credentials are configured, so "
+        msg += ("\n\n*(Demonstration mode: no PayPal credentials are configured, so "
                 "that link is a simulated checkout rather than a live one.)*")
     return msg
 
@@ -528,7 +527,8 @@ def _ask_for_phone_message(amount: float, currency: str, kes_amount: float,
     lines.append(
         "What's the M-Pesa number I should send the payment prompt to? You can give it as "
         "07XX XXX XXX or 2547XX XXX XXX. It needs to be a Kenyan Safaricom line - if you "
-        "don't have one, say \"card\" instead and I'll generate a checkout link."
+        "don't have one, say \"PayPal\" (or \"card\") instead and I'll generate a PayPal "
+        "checkout link."
     )
     return "\n\n".join(lines)
 
@@ -539,8 +539,8 @@ def _ask_for_method_message(amount: float, currency: str) -> str:
              "",
              "How would you like to pay?",
              "",
-             "- **Card** - say \"card\" and I'll generate a secure checkout link. Visa, "
-             "Mastercard and American Express, no PayPal account needed."]
+             "- **PayPal** - say \"PayPal\" and I'll generate a secure PayPal checkout link. "
+             "You pay with your PayPal account."]
     if currency == "KES":
         lines.append("- **M-Pesa** - reply with your Kenyan number (07XX XXX XXX or "
                      "2547XX XXX XXX) and I'll push the prompt to your phone.")
@@ -552,7 +552,7 @@ def _ask_for_method_message(amount: float, currency: str) -> str:
                      f"{config.USD_TO_KES_RATE:,.2f} KES/USD, which is a prototype setting "
                      f"rather than a published airline figure.")
         lines.append("")
-        lines.append("Paying by card avoids that conversion entirely, since the fee is "
+        lines.append("Paying with PayPal avoids that conversion entirely, since the fee is "
                      f"published in {currency}.")
     return "\n".join(lines)
 
@@ -567,8 +567,8 @@ def _offer_payment_message(amount: float, currency: str,
     """
     lines = [f"\n\nWould you like to settle the **{currency} {amount:,.2f}** now? "
              "There are two ways:"]
-    lines.append(f"\n\n- **Card** - I'll generate a secure checkout link and you pay the "
-                 f"{currency} {amount:,.2f} directly. Just say \"card\".")
+    lines.append(f"\n\n- **PayPal** - I'll generate a secure PayPal checkout link and you pay "
+                 f"the {currency} {amount:,.2f} with your PayPal account. Just say \"PayPal\".")
     if kes_amount is not None:
         if currency == "KES":
             lines.append("\n- **M-Pesa** - reply with your Kenyan number (for example "
@@ -659,8 +659,8 @@ def _handle_pending_payment(session_id: str, message: str, pending: Dict,
             answer = result["message"]
         else:
             answer = ("I wasn't able to send the M-Pesa prompt just now. Please try again in "
-                      "a moment, or say \"card\" and I'll generate a secure card checkout "
-                      "instead.")
+                      "a moment, or say \"PayPal\" (or \"card\") and I'll generate a secure "
+                      "PayPal checkout instead.")
         return _finalize_direct(session_id, message, _apply_empathy(answer, sentiment_result),
                                  trace, sentiment_result, payment=result)
 
@@ -672,7 +672,7 @@ def _handle_pending_payment(session_id: str, message: str, pending: Dict,
         result = _execute_card_payment(session_id, amount, currency, description, trace,
                                         quote_id=quote_id)
         answer = (_card_checkout_message(amount, currency, result) if result.get("success")
-                  else "I couldn't create the card checkout just now. Please try again in a "
+                  else "I couldn't create the PayPal checkout just now. Please try again in a "
                        "moment, or pay at the airport counter.")
         return _finalize_direct(session_id, message, _apply_empathy(answer, sentiment_result),
                                  trace, sentiment_result, payment=result)
@@ -1565,7 +1565,7 @@ def _run_agent_turn(session_id: str, message: str) -> Dict:
     elif _PAYMENT_TOPIC_RE.search(message):
         tool_observations.append(
             "The passenger is asking about payment options. Explain them, and mention that "
-            "I can either generate a secure card checkout link or send an M-Pesa STK push "
+            "I can either generate a secure PayPal checkout link or send an M-Pesa STK push "
             "to a Kenyan number, directly in this chat, if they say they want to pay."
         )
 
@@ -1628,7 +1628,7 @@ def _run_agent_turn(session_id: str, message: str) -> Dict:
                                f"offering both settlement rails."
                                if conversion_note is None else
                                f"Grounded payable fee of USD {amount:,.0f} identified. Offered "
-                               f"by card in USD (no conversion) and by M-Pesa, which settles "
+                               f"by PayPal in USD (no conversion) and by M-Pesa, which settles "
                                f"only in shillings, at the declared prototype rate of "
                                f"{config.USD_TO_KES_RATE:,.2f} KES/USD giving "
                                f"Ksh {kes_amount:,.0f}; the rate is disclosed in the reply.")})

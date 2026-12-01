@@ -92,7 +92,7 @@ def test_how_much_to_add_a_bag_on_a_booking_is_quoted():
     s = session()
     say(s, "booking KQNC01, surname Kanja")
     offer = say(s, "How much to add 1 bag of 10kg")
-    assert "USD 25.00" in offer and "Card" in offer, offer
+    assert "USD 25.00" in offer and "PayPal" in offer, offer
 
 
 def test_a_typed_amount_is_ignored():
